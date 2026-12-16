@@ -103,4 +103,44 @@ class AuthTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    public function test_register_allows_email_of_deleted_account(): void
+    {
+        $old = User::factory()->create(['email' => 'john@example.com']);
+        $old->delete();
+
+        $response = $this->postJson('/api/v1/users/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertNotEquals($old->id, $response->json('data.id'));
+    }
+
+    public function test_database_rejects_two_active_users_with_same_email(): void
+    {
+        User::factory()->create(['email' => 'john@example.com']);
+
+        $this->expectException(\Illuminate\Database\QueryException::class);
+
+        User::factory()->create(['email' => 'john@example.com']);
+    }
+
+    public function test_logout_revokes_only_the_current_token(): void
+    {
+        $user = User::factory()->create();
+        $tokenA = $user->createToken('a')->plainTextToken;
+        $tokenB = $user->createToken('b')->plainTextToken;
+
+        $this->withToken($tokenA)->deleteJson('/api/v1/users/logout')->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($tokenA)->getJson('/api/v1/notes')->assertStatus(401);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($tokenB)->getJson('/api/v1/notes')->assertStatus(200);
+    }
 }

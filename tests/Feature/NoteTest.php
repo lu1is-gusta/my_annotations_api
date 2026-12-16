@@ -113,4 +113,57 @@ class NoteTest extends TestCase
 
         $response->assertStatus(404);
     }
+
+    public function test_user_can_create_note_without_title(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->postJson('/api/v1/notes', ['annotation' => 'Only content']);
+
+        $response->assertStatus(201)->assertJsonPath('data.title', null);
+    }
+
+    public function test_create_note_requires_annotation(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson('/api/v1/notes', ['title' => 'No content'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('annotation');
+    }
+
+    public function test_patch_note_with_only_title_keeps_annotation(): void
+    {
+        $user = User::factory()->create();
+        $note = Note::factory()->create(['user_id' => $user->id, 'annotation' => 'Original']);
+        Sanctum::actingAs($user);
+
+        $this->patchJson("/api/v1/notes/{$note->id}", ['title' => 'New title'])->assertStatus(200);
+
+        $this->assertDatabaseHas('notes', ['id' => $note->id, 'title' => 'New title', 'annotation' => 'Original']);
+    }
+
+    public function test_patch_note_with_only_annotation_keeps_title(): void
+    {
+        $user = User::factory()->create();
+        $note = Note::factory()->create(['user_id' => $user->id, 'title' => 'Keep me']);
+        Sanctum::actingAs($user);
+
+        $this->patchJson("/api/v1/notes/{$note->id}", ['annotation' => 'New content'])->assertStatus(200);
+
+        $this->assertDatabaseHas('notes', ['id' => $note->id, 'title' => 'Keep me', 'annotation' => 'New content']);
+    }
+
+    public function test_patch_note_rejects_empty_annotation(): void
+    {
+        $user = User::factory()->create();
+        $note = Note::factory()->create(['user_id' => $user->id]);
+        Sanctum::actingAs($user);
+
+        foreach (['', null] as $value) {
+            $this->patchJson("/api/v1/notes/{$note->id}", ['annotation' => $value])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('annotation');
+        }
+    }
 }

@@ -1,5 +1,7 @@
 # Spec: alterações pendentes decididas em 14/12/2026
 
+**Status:** implementado (16/12/2026).
+
 
 
 ## 1. Objetivo

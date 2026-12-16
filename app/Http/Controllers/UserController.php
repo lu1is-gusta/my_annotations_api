@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuthService;
 use App\Services\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -34,7 +35,7 @@ class UserController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->tokens()->delete();
+        $request->user()->currentAccessToken()->delete();
 
         return ApiResponse::responseJsonSuccess('logged out');
     }
@@ -52,7 +53,7 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $this->authorize('update', $user);
 
-        $user->update($request->validated());
+        $user->update($request->safe()->except('current_password'));
 
         return ApiResponse::responseJsonSuccess('User updated successfully!', $user);
     }
@@ -62,7 +63,10 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $this->authorize('delete', $user);
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            $user->note()->delete();
+            $user->delete();
+        });
 
         return ApiResponse::responseJsonSuccess('User successfully deleted!');
     }

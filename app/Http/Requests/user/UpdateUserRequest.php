@@ -30,9 +30,10 @@ class UpdateUserRequest extends FormRequest
                 'sometimes',
                 'required',
                 'email',
-                Rule::unique('users', 'email')->ignore($userId),
+                Rule::unique('users', 'email')->ignore($userId)->withoutTrashed(),
             ],
             'password' => 'sometimes|required|min:8|confirmed',
+            'current_password' => 'required_with:password|current_password:sanctum',
         ];
     }
 }

@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\NoteRequest;
+use App\Http\Requests\StoreNoteRequest;
+use App\Http\Requests\UpdateNoteRequest;
 use Illuminate\Http\JsonResponse;
 use App\Models\Note;
 use App\Services\ApiResponse;
@@ -25,7 +26,7 @@ class NoteController extends Controller
         return ApiResponse::responseJsonSuccess(null, $note);
     }
 
-    public function store(NoteRequest $request): JsonResponse
+    public function store(StoreNoteRequest $request): JsonResponse
     {
         $data = $request->validated();
         $data['user_id'] = $request->user()->id;
@@ -35,7 +36,7 @@ class NoteController extends Controller
         return ApiResponse::responseJsonSuccess('Note Created successfully!', $note, 201);
     }
 
-    public function update(NoteRequest $request, int $id): JsonResponse
+    public function update(UpdateNoteRequest $request, int $id): JsonResponse
     {
         $note = Note::findOrFail($id);
         $this->authorize('update', $note);
